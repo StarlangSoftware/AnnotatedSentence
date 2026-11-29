@@ -174,15 +174,16 @@ public class AnnotatedSentence extends Sentence {
             if (annotatedWord.getFrameElementList() != null) {
                 FrameElement element = annotatedWord.getFrameElementList().getNonPredicateFrameElementWithId(predicateId);
                 if (element != null) {
+                    String tag = element.getFrameElementType() + "-" + element.getFrame() + ":" + element.getId();
                     if (current == null) {
-                        current = new AnnotatedPhrase(i, element.getFrameElementType());
+                        current = new AnnotatedPhrase(i, tag);
                         current.addWord(annotatedWord);
                     } else {
-                        if (element.getFrameElementType().equals(current.getTag())) {
+                        if (tag.equals(current.getTag())) {
                             current.addWord(annotatedWord);
                         } else {
                             frameNetGroups.add(current);
-                            current = new AnnotatedPhrase(i, element.getFrameElementType());
+                            current = new AnnotatedPhrase(i, tag);
                             current.addWord(annotatedWord);
                         }
                     }
@@ -218,15 +219,16 @@ public class AnnotatedSentence extends Sentence {
             if (annotatedWord.getArgumentList() != null) {
                 Argument argument = annotatedWord.getArgumentList().getNonPredicateArgumentWithId(predicateId);
                 if (argument != null) {
+                    String tag = argument.getArgumentType() + ":" + argument.getId();
                     if (current == null) {
-                        current = new AnnotatedPhrase(i, argument.getArgumentType());
+                        current = new AnnotatedPhrase(i, tag);
                         current.addWord(annotatedWord);
                     } else {
-                        if (argument.getArgumentType().equals(current.getTag())) {
+                        if (tag.equals(current.getTag())) {
                             current.addWord(annotatedWord);
                         } else {
                             argumentGroups.add(current);
-                            current = new AnnotatedPhrase(i, argument.getArgumentType());
+                            current = new AnnotatedPhrase(i, tag);
                             current.addWord(annotatedWord);
                         }
                     }
