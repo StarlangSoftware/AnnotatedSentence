@@ -116,7 +116,9 @@ public class DataSetControlTest {
                         }
                         if (!found){
                             allFound = false;
-                            System.out.println(matchType + " Not found: " + prefix + file + " Phrase: " + srlPhrase.toWords());
+                            if (!matchType.isEmpty()){
+                                System.out.println(matchType + " Not found: " + prefix + file + " Phrase: " + srlPhrase.toWords());
+                            }
                         }
                     }
                 }
@@ -124,8 +126,31 @@ public class DataSetControlTest {
             if (!groups.isEmpty()){
                 result.put(prefix + file, groups);
             }
-            if (allFound){
+            if (allFound && !matchType.isEmpty()){
                 System.out.println(matchType + " Clean: " + prefix + file);
+            }
+        }
+        return result;
+    }
+
+    private HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> matchGroupsSimple(String prefix, HashMap<String, ArrayList<AnnotatedPhrase>> srlGroups1, HashMap<String, ArrayList<AnnotatedPhrase>> srlGroups2){
+        HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result = new HashMap<>();
+        for (String file : srlGroups1.keySet()){
+            ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>> groups = new ArrayList<>();
+            ArrayList<AnnotatedPhrase> srlPhrases1 = srlGroups1.get(file);
+            if (srlGroups2.containsKey(file)){
+                ArrayList<AnnotatedPhrase> srlPhrases2 = srlGroups2.get(file);
+                for (AnnotatedPhrase srlPhrase1 : srlPhrases1){
+                    for (AnnotatedPhrase srlPhrase2 : srlPhrases2){
+                        if (srlPhrase1.toWords().equals(srlPhrase2.toWords())){
+                            groups.add(new Pair<>(srlPhrase1, srlPhrase2));
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!groups.isEmpty()){
+                result.put(prefix + file, groups);
             }
         }
         return result;
@@ -149,6 +174,7 @@ public class DataSetControlTest {
     private void testSingleFolder(String dataSet, String fileName, boolean frameNetCheck) throws FileNotFoundException {
         AnnotatedCorpus corpus;
         HashMap<String, ArrayList<AnnotatedPhrase>> dependencyGroups, srlGroups;
+        HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result;
         corpus = new AnnotatedCorpus(new File(fileName));
         dependencyGroups = constructDependencies(corpus);
         if (frameNetCheck){
@@ -156,7 +182,11 @@ public class DataSetControlTest {
         } else {
             srlGroups = constructPropbankArguments(corpus);
         }
-        HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result = new HashMap<>(matchGroups(dataSet, "", dependencyGroups, srlGroups));
+        if (frameNetCheck){
+            result = new HashMap<>(matchGroups("FRAMENET", "", dependencyGroups, srlGroups));
+        } else {
+            result = new HashMap<>(matchGroups("PROPBANK", "", dependencyGroups, srlGroups));
+        }
         printOutput(dataSet, frameNetCheck, result);
     }
 
@@ -202,55 +232,15 @@ public class DataSetControlTest {
         testMultipleFolder(false);
     }
 
-    private HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> matchGroups2(String prefix, HashMap<String, ArrayList<AnnotatedPhrase>> dependencyGroups, HashMap<String, ArrayList<AnnotatedPhrase>> srlgroups){
-        HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result = new HashMap<>();
-        for (String file : srlgroups.keySet()){
-            ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>> groups = new ArrayList<>();
-            ArrayList<AnnotatedPhrase> srlPhrases = srlgroups.get(file);
-            ArrayList<AnnotatedPhrase> dependencyPhrases = dependencyGroups.get(file);
-            for (AnnotatedPhrase srlPhrase : srlPhrases){
-                boolean found = false;
-                for (AnnotatedPhrase dependencyPhrase : dependencyPhrases){
-                    if (srlPhrase.toWords().equals(dependencyPhrase.toWords())){
-                        groups.add(new Pair<>(srlPhrase, dependencyPhrase));
-                        found = true;
-                        break;
-                    }
-                }
-                if (!found){
-                    for (AnnotatedPhrase dependencyPhrase : dependencyPhrases){
-                        if (removePunctuation(srlPhrase.toWords()).equals(removePunctuation(dependencyPhrase.toWords()))){
-                            groups.add(new Pair<>(srlPhrase, dependencyPhrase));
-                            found = true;
-                            break;
-                        }
-                    }
-                    if (!found){
-                        for (AnnotatedPhrase dependencyPhrase : dependencyPhrases){
-                            if (dependencyPhrase.toWords().startsWith(srlPhrase.toWords()) && dependencyPhrase.wordCount() == srlPhrase.wordCount() + 1 && ((AnnotatedWord) dependencyPhrase.getWord(dependencyPhrase.wordCount() - 1)).getUniversalDependency().toString().equalsIgnoreCase("COMPOUND")){
-                                groups.add(new Pair<>(srlPhrase, dependencyPhrase));
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-            if (!groups.isEmpty()){
-                result.put(prefix + file, groups);
-            }
-        }
-        return result;
-    }
-
-    private void compareSingleFolder(String dataset, String fileName) {
+    private void compareSingleFolderBasedOnDependency(String dataset, String fileName) {
         AnnotatedCorpus corpus;
         HashMap<String, ArrayList<AnnotatedPhrase>> dependencyGroups, srlGroups1, srlGroups2;
         corpus = new AnnotatedCorpus(new File(fileName));
         dependencyGroups = constructDependencies(corpus);
         srlGroups1 = constructFrameElements(corpus);
-        HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result1 = matchGroups2("", dependencyGroups, srlGroups1);
+        HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result1 = matchGroups("", "", dependencyGroups, srlGroups1);
         srlGroups2 = constructPropbankArguments(corpus);
-        HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result2 = matchGroups2("", dependencyGroups, srlGroups2);
+        HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result2 = matchGroups("", "", dependencyGroups, srlGroups2);
         for (String file : result1.keySet()) {
             if (result2.containsKey(file)){
                 ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>> groups1 = result1.get(file);
@@ -267,7 +257,7 @@ public class DataSetControlTest {
         }
     }
 
-    private void compareMultipleFolder() {
+    private void compareMultipleFolderBasedOnDependency() {
         AnnotatedCorpus corpus;
         HashMap<String, ArrayList<AnnotatedPhrase>> dependencyGroups, srlGroups1, srlGroups2;
         HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result = new HashMap<>();
@@ -278,9 +268,9 @@ public class DataSetControlTest {
                 corpus = new AnnotatedCorpus(new File("../../FrameNet-Examples/Turkish-Phrase/" + fileName));
                 dependencyGroups = constructDependencies(corpus);
                 srlGroups1 = constructFrameElements(corpus);
-                HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result1 = matchGroups2(fileName + "/", dependencyGroups, srlGroups1);
+                HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result1 = matchGroups("", fileName + "/", dependencyGroups, srlGroups1);
                 srlGroups2 = constructPropbankArguments(corpus);
-                HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result2 = matchGroups2(fileName + "/", dependencyGroups, srlGroups2);
+                HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result2 = matchGroups("", fileName + "/", dependencyGroups, srlGroups2);
                 for (String file2 : result1.keySet()) {
                     if (result2.containsKey(file2)){
                         ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>> groups1 = result1.get(file2);
@@ -299,15 +289,52 @@ public class DataSetControlTest {
         }
     }
 
+    private void compareSingleFolder(String dataset, String fileName) {
+        AnnotatedCorpus corpus;
+        HashMap<String, ArrayList<AnnotatedPhrase>> srlGroups1, srlGroups2;
+        corpus = new AnnotatedCorpus(new File(fileName));
+        srlGroups1 = constructFrameElements(corpus);
+        srlGroups2 = constructPropbankArguments(corpus);
+        HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result = matchGroupsSimple("", srlGroups1, srlGroups2);
+        for (String file : result.keySet()) {
+            ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>> groups = result.get(file);
+            for (Pair<AnnotatedPhrase, AnnotatedPhrase> group : groups) {
+                System.out.println(group.getKey().getTag() + "->" + group.getValue().getTag() + "$" + dataset + "/" + file);
+            }
+        }
+    }
+
+    private void compareMultipleFolder() {
+        AnnotatedCorpus corpus;
+        HashMap<String, ArrayList<AnnotatedPhrase>> srlGroups1, srlGroups2;
+        HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result = new HashMap<>();
+        File[] listOfFiles = new File("../../FrameNet-Examples/Turkish-Phrase/").listFiles();
+        for (File file:listOfFiles) {
+            if (file.isDirectory()) {
+                String fileName = file.getName();
+                corpus = new AnnotatedCorpus(new File("../../FrameNet-Examples/Turkish-Phrase/" + fileName));
+                srlGroups1 = constructFrameElements(corpus);
+                srlGroups2 = constructPropbankArguments(corpus);
+                result = matchGroupsSimple(fileName + "/", srlGroups1, srlGroups2);
+                for (String file2 : result.keySet()) {
+                    ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>> groups = result.get(file2);
+                    for (Pair<AnnotatedPhrase, AnnotatedPhrase> group : groups) {
+                        System.out.println(group.getKey().getTag() + "->" + group.getValue().getTag() + "$" + file2);
+                    }
+                }
+            }
+        }
+    }
+
     private void findCandidatesSingleFolder(String dataset, String fileName) {
         AnnotatedCorpus corpus;
         HashMap<String, ArrayList<AnnotatedPhrase>> dependencyGroups, srlGroups1, srlGroups2;
         corpus = new AnnotatedCorpus(new File(fileName));
         dependencyGroups = constructDependencies(corpus);
         srlGroups2 = constructFrameElements(corpus);
-        HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result2 = matchGroups2("", dependencyGroups, srlGroups2);
+        HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result2 = matchGroups("", "", dependencyGroups, srlGroups2);
         srlGroups1 = constructPropbankArguments(corpus);
-        HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result1 = matchGroups2("", dependencyGroups, srlGroups1);
+        HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result1 = matchGroups("", "", dependencyGroups, srlGroups1);
         for (String file : result1.keySet()) {
             if (result2.containsKey(file)){
                 ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>> groups1 = result1.get(file);
@@ -339,9 +366,9 @@ public class DataSetControlTest {
                 corpus = new AnnotatedCorpus(new File("../../FrameNet-Examples/Turkish-Phrase/" + fileName));
                 dependencyGroups = constructDependencies(corpus);
                 srlGroups2 = constructFrameElements(corpus);
-                HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result2 = matchGroups2(fileName + "/", dependencyGroups, srlGroups2);
+                HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result2 = matchGroups("", fileName + "/", dependencyGroups, srlGroups2);
                 srlGroups1 = constructPropbankArguments(corpus);
-                HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result1 = matchGroups2(fileName + "/", dependencyGroups, srlGroups1);
+                HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result1 = matchGroups("", fileName + "/", dependencyGroups, srlGroups1);
                 for (String file2 : result1.keySet()) {
                     if (result2.containsKey(file2)){
                         ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>> groups1 = result1.get(file2);
@@ -372,6 +399,16 @@ public class DataSetControlTest {
         compareSingleFolder("Penn15", "../../Penn-Treebank/Turkish-Phrase/");
         compareSingleFolder("Penn20", "../../Penn-Treebank-20/Turkish-Phrase/");
         compareMultipleFolder();
+    }
+
+    @Test
+    public void comparePropBankWithFramenetBasedOnDependency() {
+        compareSingleFolderBasedOnDependency("Atis", "../../Atis/Turkish-Phrase/");
+        compareSingleFolderBasedOnDependency("Etstur" , "../../Etstur/Turkish-Phrase/");
+        compareSingleFolderBasedOnDependency("Kenet", "../../Kenet-Examples/Turkish-Phrase/");
+        compareSingleFolderBasedOnDependency("Penn15", "../../Penn-Treebank/Turkish-Phrase/");
+        compareSingleFolderBasedOnDependency("Penn20", "../../Penn-Treebank-20/Turkish-Phrase/");
+        compareMultipleFolderBasedOnDependency();
     }
 
     @Test
