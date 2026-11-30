@@ -146,6 +146,10 @@ public class DataSetControlTest {
                             groups.add(new Pair<>(srlPhrase1, srlPhrase2));
                             break;
                         }
+                        if (removePunctuation(srlPhrase1.toWords()).equals(removePunctuation(srlPhrase2.toWords()))){
+                            groups.add(new Pair<>(srlPhrase1, srlPhrase2));
+                            break;
+                        }
                     }
                 }
             }
