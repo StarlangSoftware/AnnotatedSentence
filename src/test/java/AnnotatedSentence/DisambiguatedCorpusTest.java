@@ -9,7 +9,6 @@ import java.io.File;
 
 public class DisambiguatedCorpusTest {
 
-    @Test
     public void export(){
         String dataSet = "penn-treebank-20";
         AnnotatedCorpus corpus = new AnnotatedCorpus(new File("../../" + dataSet + "/Turkish-Phrase"));

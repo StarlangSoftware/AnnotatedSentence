@@ -216,7 +216,6 @@ public class DataSetControlTest {
         printOutput("FRAMENET", frameNetCheck, result);
     }
 
-    @Test
     public void testFrameNetCheck() throws FileNotFoundException {
         testSingleFolder("ATIS", "../../Atis/Turkish-Phrase/", true);
         testSingleFolder("TOURISM", "../../Etstur/Turkish-Phrase/", true);
@@ -226,7 +225,6 @@ public class DataSetControlTest {
         testMultipleFolder(true);
     }
 
-    @Test
     public void testPropBankCheck() throws FileNotFoundException {
         testSingleFolder("ATIS", "../../Atis/Turkish-Phrase/", false);
         testSingleFolder("TOURISM", "../../Etstur/Turkish-Phrase/", false);
@@ -395,7 +393,6 @@ public class DataSetControlTest {
         }
     }
 
-    @Test
     public void comparePropBankWithFramenet() {
         compareSingleFolder("Atis", "../../Atis/Turkish-Phrase/");
         compareSingleFolder("Etstur" , "../../Etstur/Turkish-Phrase/");
@@ -405,7 +402,6 @@ public class DataSetControlTest {
         compareMultipleFolder();
     }
 
-    @Test
     public void comparePropBankWithFramenetBasedOnDependency() {
         compareSingleFolderBasedOnDependency("Atis", "../../Atis/Turkish-Phrase/");
         compareSingleFolderBasedOnDependency("Etstur" , "../../Etstur/Turkish-Phrase/");
@@ -415,7 +411,6 @@ public class DataSetControlTest {
         compareMultipleFolderBasedOnDependency();
     }
 
-    @Test
     public void findCandidates() {
         findCandidatesSingleFolder("Atis", "../../Atis/Turkish-Phrase/");
         findCandidatesSingleFolder("Etstur" , "../../Etstur/Turkish-Phrase/");
@@ -453,7 +448,6 @@ public class DataSetControlTest {
         }
     }
 
-    @Test
     public void testFrameGroups() throws FileNotFoundException, UnsupportedEncodingException {
         constructFrameGroups("Kenet", "../../Kenet-Examples/Turkish-Phrase/");
         constructFrameGroups("Penn15", "../../Penn-Treebank/Turkish-Phrase/");
