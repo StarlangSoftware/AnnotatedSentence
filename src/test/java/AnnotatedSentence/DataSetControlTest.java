@@ -1,5 +1,6 @@
 package AnnotatedSentence;
 
+import DataStructure.CounterHashMap;
 import FrameNet.FrameNet;
 import FrameNet.DisplayedFrame;
 import javafx.util.Pair;
@@ -9,8 +10,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.PrintWriter;
 import java.io.UnsupportedEncodingException;
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.*;
 
 public class DataSetControlTest {
 
@@ -198,7 +198,6 @@ public class DataSetControlTest {
         AnnotatedCorpus corpus;
         HashMap<String, ArrayList<AnnotatedPhrase>> dependencyGroups, srlGroups;
         HashMap<String, ArrayList<Pair<AnnotatedPhrase, AnnotatedPhrase>>> result = new HashMap<>();
-        PrintWriter output;
         File[] listOfFiles = new File("../../FrameNet-Examples/Turkish-Phrase/").listFiles();
         for (File file:listOfFiles) {
             if (file.isDirectory()) {
@@ -432,7 +431,7 @@ public class DataSetControlTest {
                 if (!frameGroups.containsKey(frameName)){
                     frameGroups.put(frameName, new ArrayList<>());
                 }
-                if (!frameGroups.get(frameName).contains(sentence.getFileName())){
+                if (!frameGroups.get(frameName).contains(sentence.getFileName()) && sentence.getFrameElementGroups(frame.getLexicalUnit()).isEmpty()){
                     frameGroups.get(frameName).add(sentence.getFileName());
                 }
             }
